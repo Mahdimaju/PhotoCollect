@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Providers } from "@/components/Providers";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -69,7 +71,13 @@ export default function RootLayout({
         >
           Langsung ke isi pameran
         </a>
-        {children}
+        <Providers>
+          <SiteHeader />
+          <main id="isi-pameran" className="flex-1">
+            {children}
+          </main>
+          <SiteFooter />
+        </Providers>
       </body>
     </html>
   );
