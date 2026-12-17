@@ -142,7 +142,7 @@ function WingPageContent() {
 
       {/* Kepala Ruang Pameran */}
       <header className="grid grid-cols-1 gap-8 py-10 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-7">
           <div className="flex flex-wrap items-center gap-3 font-mono-catalog text-xs text-ink-muted">
             <span className="text-accent">RUANG {wingNumber}</span>
             <span>· {wingArtworks.length} karya</span>
@@ -168,11 +168,11 @@ function WingPageContent() {
           )}
         </div>
 
-        <div className="flex flex-col gap-3 lg:col-span-4 lg:items-end">
+        <div className="flex flex-col gap-3 lg:col-span-5 lg:items-end">
           <div
             role="group"
             aria-label="Pilih gaya tata letak dinding"
-            className="inline-flex flex-wrap gap-1.5 rounded-[4px] border border-hairline bg-surface p-1"
+            className="inline-flex flex-wrap gap-1.5 rounded-[4px] border border-hairline bg-surface p-1 lg:flex-nowrap"
           >
             {LAYOUT_OPTIONS.map((opt) => {
               const active = viewLayout === opt.value;
@@ -182,7 +182,7 @@ function WingPageContent() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setLayoutOverride({ slug, layout: opt.value })}
-                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[3px] px-3 text-xs font-medium transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[3px] px-3 text-xs font-medium transition-colors ${
                     active
                       ? "bg-accent text-accent-ink"
                       : "text-ink-muted hover:bg-muted hover:text-ink"

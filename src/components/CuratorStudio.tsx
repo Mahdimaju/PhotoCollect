@@ -53,20 +53,27 @@ export function CuratorStudio() {
     downloadArtwork,
   } = useMuseum();
 
-  const [activeTab, setActiveTab] = useState<TabId>("unggah");
+  const [tabChoice, setTabChoice] = useState<{ forParam: string; tab: TabId } | null>(null);
+  const activeTab: TabId =
+    tabChoice && tabChoice.forParam === initialWingId ? tabChoice.tab : "unggah";
+  const setActiveTab = (tab: TabId) => setTabChoice({ forParam: initialWingId, tab });
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   // State tab Unggah
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
-  const [selectedWingId, setSelectedWingId] = useState(initialWingId);
+  const [wingChoice, setWingChoice] = useState<{ forParam: string; wingId: string } | null>(null);
   const uploadWingId =
-    selectedWingId && wings.some((w) => w.id === selectedWingId)
-      ? selectedWingId
+    wingChoice &&
+    wingChoice.forParam === initialWingId &&
+    wings.some((w) => w.id === wingChoice.wingId)
+      ? wingChoice.wingId
       : wings.some((w) => w.id === initialWingId)
         ? initialWingId
         : (wings[0]?.id ?? "");
+  const setSelectedWingId = (wingId: string) =>
+    setWingChoice({ forParam: initialWingId, wingId });
   const [uploadTitle, setUploadTitle] = useState("");
   const [uploadLocation, setUploadLocation] = useState("");
   const [uploadDate, setUploadDate] = useState("");

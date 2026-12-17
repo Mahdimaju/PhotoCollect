@@ -101,7 +101,7 @@ export function SiteHeader() {
                 ? "Ubah ke tema Galeri Malam"
                 : "Ubah ke tema Galeri Siang"
             }
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-edge bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-muted active:scale-[0.98]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-[4px] border border-edge bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-muted active:scale-[0.98]"
           >
             {theme === "light" ? (
               <>

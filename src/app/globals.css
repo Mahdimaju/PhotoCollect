@@ -70,7 +70,6 @@
     font-family: var(--font-sans);
     line-height: 1.6;
     overflow-x: clip;
-    transition: background-color 220ms ease, color 220ms ease;
   }
 
   /* R-39: pointer cursor pada seluruh kontrol aktif di base layer */
