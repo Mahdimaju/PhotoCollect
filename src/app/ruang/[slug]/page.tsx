@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ArtworkLightbox } from "@/components/ArtworkLightbox";
 import {
   IconArrowLeft,
@@ -22,7 +22,7 @@ const LAYOUT_OPTIONS: Array<{ value: WingLayoutStyle; label: string }> = [
   { value: "archival", label: LAYOUT_LABELS.archival },
 ];
 
-export default function WingPage() {
+function WingPageContent() {
   const params = useParams<{ slug: string }>();
   const slug = Array.isArray(params?.slug) ? params.slug[0] : params?.slug ?? "";
   const { status, errorMessage, wings, artworks, refresh } = useMuseum();
@@ -31,13 +31,20 @@ export default function WingPage() {
   const wing = wingIndex >= 0 ? wings[wingIndex] : null;
   const wingArtworks = wing ? artworks.filter((a) => a.wingId === wing.id) : [];
 
-  const [viewLayout, setViewLayout] = useState<WingLayoutStyle>("editorial");
+  const [layoutOverride, setLayoutOverride] = useState<{
+    slug: string;
+    layout: WingLayoutStyle;
+  } | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [returnEl, setReturnEl] = useState<HTMLElement | null>(null);
 
+  const viewLayout: WingLayoutStyle =
+    layoutOverride && layoutOverride.slug === slug
+      ? layoutOverride.layout
+      : (wing?.layoutStyle ?? "editorial");
+
   useEffect(() => {
     if (wing) {
-      setViewLayout(wing.layoutStyle);
       document.title = `${wing.title} | PhotoCollect`;
     }
   }, [wing]);
@@ -174,7 +181,7 @@ export default function WingPage() {
                   key={opt.value}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setViewLayout(opt.value)}
+                  onClick={() => setLayoutOverride({ slug, layout: opt.value })}
                   className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[3px] px-3 text-xs font-medium transition-colors ${
                     active
                       ? "bg-accent text-accent-ink"
@@ -236,5 +243,23 @@ export default function WingPage() {
         onNavigate={(next) => setLightboxIndex(next)}
       />
     </div>
+  );
+}
+
+export default function WingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <StateNotice
+            kind="loading"
+            title="Membuka ruang pameran"
+            description="Menyiapkan karya dan catatan kuratorial untuk ruang ini."
+          />
+        </div>
+      }
+    >
+      <WingPageContent />
+    </Suspense>
   );
 }

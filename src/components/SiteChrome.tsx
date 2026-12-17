@@ -22,13 +22,10 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const { mode, curatorEmail } = useMuseum();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const menuOpen = menuOpenPath === pathname;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -36,7 +33,7 @@ export function SiteHeader() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setMenuOpen(false);
+        setMenuOpenPath(null);
         triggerRef.current?.focus();
       }
     };
@@ -45,7 +42,7 @@ export function SiteHeader() {
   }, [menuOpen]);
 
   const closeMenu = () => {
-    setMenuOpen(false);
+    setMenuOpenPath(null);
     triggerRef.current?.focus();
   };
 
@@ -122,7 +119,7 @@ export function SiteHeader() {
           <button
             ref={triggerRef}
             type="button"
-            onClick={() => setMenuOpen(true)}
+            onClick={() => setMenuOpenPath(pathname)}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
             className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-edge bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-muted md:hidden"
@@ -175,7 +172,7 @@ export function SiteHeader() {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => setMenuOpenPath(null)}
                     className={`flex min-h-[48px] items-center justify-between rounded-[4px] border px-4 text-base transition-colors ${
                       active
                         ? "border-accent bg-surface font-semibold text-accent"
@@ -191,7 +188,7 @@ export function SiteHeader() {
               {mode === "supabase" && !curatorEmail && (
                 <Link
                   href="/masuk"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => setMenuOpenPath(null)}
                   className="mt-2 flex min-h-[48px] items-center justify-center rounded-[4px] bg-accent px-4 text-base font-medium text-accent-ink"
                 >
                   Masuk Kurator

@@ -14,6 +14,7 @@
   --border-subtle: #d5cec2;
   --border-strong: #766f66;
   --danger: #b42318;
+  --text-on-danger: #ffffff;
   --danger-bg: #fdecec;
   --shadow-modal: 0 24px 64px rgba(26, 24, 22, 0.22);
   --scrim: rgba(20, 18, 16, 0.84);
@@ -32,6 +33,7 @@
   --border-subtle: #332f2a;
   --border-strong: #857d73;
   --danger: #f97066;
+  --text-on-danger: #121110;
   --danger-bg: #351b19;
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.65);
   --scrim: rgba(8, 8, 7, 0.9);
@@ -48,6 +50,7 @@
   --color-hairline: var(--border-subtle);
   --color-edge: var(--border-strong);
   --color-danger: var(--danger);
+  --color-danger-ink: var(--text-on-danger);
   --font-display: var(--font-cormorant), Georgia, serif;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;

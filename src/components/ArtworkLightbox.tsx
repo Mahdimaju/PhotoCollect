@@ -28,15 +28,15 @@ export function ArtworkLightbox({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadErr, setDownloadErr] = useState<{ id: string; text: string } | null>(null);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < artworks.length;
   const artwork = isOpen ? artworks[activeIndex] : null;
   const wing = artwork ? wings.find((w) => w.id === artwork.wingId) : undefined;
+  const downloadError = artwork && downloadErr?.id === artwork.id ? downloadErr.text : null;
 
   useEffect(() => {
     if (!isOpen) return;
-    setDownloadError(null);
     closeBtnRef.current?.focus();
 
     const prevOverflow = document.body.style.overflow;
@@ -91,13 +91,14 @@ export function ArtworkLightbox({
 
   const handleDownload = async () => {
     setDownloading(true);
-    setDownloadError(null);
+    setDownloadErr(null);
     try {
       await downloadArtwork(artwork);
     } catch (err) {
-      setDownloadError(
-        err instanceof Error ? err.message : "Gagal mengunduh berkas asli."
-      );
+      setDownloadErr({
+        id: artwork.id,
+        text: err instanceof Error ? err.message : "Gagal mengunduh berkas asli.",
+      });
     } finally {
       setDownloading(false);
     }

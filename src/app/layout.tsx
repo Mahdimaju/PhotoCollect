@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
 import { Providers } from "@/components/Providers";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import "./globals.css";
@@ -72,7 +73,13 @@ export default function RootLayout({
           Langsung ke isi pameran
         </a>
         <Providers>
-          <SiteHeader />
+          <Suspense
+            fallback={
+              <header className="sticky top-0 z-40 h-16 border-b border-hairline bg-wall" />
+            }
+          >
+            <SiteHeader />
+          </Suspense>
           <main id="isi-pameran" className="flex-1">
             {children}
           </main>

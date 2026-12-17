@@ -60,7 +60,13 @@ export function CuratorStudio() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
-  const [uploadWingId, setUploadWingId] = useState(initialWingId);
+  const [selectedWingId, setSelectedWingId] = useState(initialWingId);
+  const uploadWingId =
+    selectedWingId && wings.some((w) => w.id === selectedWingId)
+      ? selectedWingId
+      : wings.some((w) => w.id === initialWingId)
+        ? initialWingId
+        : (wings[0]?.id ?? "");
   const [uploadTitle, setUploadTitle] = useState("");
   const [uploadLocation, setUploadLocation] = useState("");
   const [uploadDate, setUploadDate] = useState("");
@@ -102,16 +108,6 @@ export function CuratorStudio() {
   useEffect(() => {
     document.title = "Ruang Kurator | PhotoCollect";
   }, []);
-
-  useEffect(() => {
-    if (initialWingId && wings.some((w) => w.id === initialWingId)) {
-      setUploadWingId(initialWingId);
-    } else if (!uploadWingId && wings.length > 0) {
-      setUploadWingId(wings[0].id);
-    } else if (uploadWingId && wings.length > 0 && !wings.some((w) => w.id === uploadWingId)) {
-      setUploadWingId(wings[0].id);
-    }
-  }, [initialWingId, wings, uploadWingId]);
 
   const managedArtworks = useMemo(() => {
     if (manageWingFilter === "all") return artworks;
@@ -226,7 +222,7 @@ export function CuratorStudio() {
       setNewWingNote("");
       setNewWingLayout("editorial");
       setNewWingVisibility("public");
-      setUploadWingId(created.id);
+      setSelectedWingId(created.id);
       setFeedback({
         kind: "ok",
         text: `Ruang pameran "${created.title}" berhasil ditambahkan.`,
@@ -583,7 +579,7 @@ export function CuratorStudio() {
                   <select
                     id="upload-wing"
                     value={uploadWingId}
-                    onChange={(e) => setUploadWingId(e.target.value)}
+                    onChange={(e) => setSelectedWingId(e.target.value)}
                     className="mt-1.5 min-h-[44px] w-full rounded-[4px] border border-edge bg-wall px-3 text-sm text-ink"
                   >
                     {wings.map((w) => (
@@ -996,7 +992,7 @@ export function CuratorStudio() {
                                       text: `Ruang "${wing.title}" beserta isinya telah dihapus.`,
                                     });
                                   }}
-                                  className="min-h-[44px] rounded-[4px] bg-danger px-3 text-xs font-medium text-white"
+                                  className="min-h-[44px] rounded-[4px] bg-danger px-3 text-xs font-medium text-danger-ink"
                                 >
                                   Konfirmasi Hapus
                                 </button>

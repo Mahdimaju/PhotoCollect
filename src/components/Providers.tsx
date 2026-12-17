@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { extractPhotoInfo } from "@/lib/exif";
@@ -81,16 +82,28 @@ export function useMuseum(): MuseumContextValue {
   return ctx;
 }
 
-function readInitialTheme(): Theme {
-  if (typeof document !== "undefined") {
-    const attr = document.documentElement.getAttribute("data-theme");
-    if (attr === "dark" || attr === "light") return attr;
-  }
+const THEME_EVENT = "photocollect-theme-change";
+
+function subscribeTheme(callback: () => void): () => void {
+  window.addEventListener(THEME_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(THEME_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function readClientTheme(): Theme {
+  const attr = document.documentElement.getAttribute("data-theme");
+  return attr === "dark" ? "dark" : "light";
+}
+
+function readServerTheme(): Theme {
   return "light";
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const theme = useSyncExternalStore(subscribeTheme, readClientTheme, readServerTheme);
   const mode: DataMode = isSupabaseConfigured() ? "supabase" : "local-preview";
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -101,21 +114,16 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const objectUrlsRef = useRef<string[]>([]);
 
-  useEffect(() => {
-    setTheme(readInitialTheme());
-  }, []);
-
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: Theme = prev === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem("photocollect-theme", next);
-      } catch {
-        // Abaikan jika penyimpanan browser diblokir.
-      }
-      return next;
-    });
+    const current = readClientTheme();
+    const next: Theme = current === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("photocollect-theme", next);
+    } catch {
+      // Abaikan jika penyimpanan browser diblokir.
+    }
+    window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 
   const clearObjectUrls = useCallback(() => {
@@ -123,36 +131,48 @@ export function Providers({ children }: { children: ReactNode }) {
     objectUrlsRef.current = [];
   }, []);
 
+  const fetchMuseumSnapshot = useCallback(async () => {
+    if (mode === "supabase") {
+      const supabase = createBrowserSupabase();
+      const [userRes, wingsRes, artworksRes] = await Promise.all([
+        supabase.auth.getUser(),
+        fetch("/api/wings", { cache: "no-store" }),
+        fetch("/api/artworks", { cache: "no-store" }),
+      ]);
+
+      if (!wingsRes.ok || !artworksRes.ok) {
+        throw new Error("Gagal mengambil data ruang pameran dari server cloud.");
+      }
+
+      const wingsJson = (await wingsRes.json()) as { wings: ExhibitionWing[] };
+      const artworksJson = (await artworksRes.json()) as { artworks: Artwork[] };
+      return {
+        wings: wingsJson.wings ?? [],
+        artworks: artworksJson.artworks ?? [],
+        curatorEmail: userRes.data.user?.email ?? null,
+        objectUrls: [] as string[],
+      };
+    }
+
+    const local = await loadLocalMuseum();
+    return {
+      wings: local.wings,
+      artworks: local.artworks,
+      curatorEmail: null as string | null,
+      objectUrls: local.objectUrls,
+    };
+  }, [mode]);
+
   const refresh = useCallback(async () => {
     setStatus("loading");
     setErrorMessage(null);
     try {
-      if (mode === "supabase") {
-        const supabase = createBrowserSupabase();
-        const [userRes, wingsRes, artworksRes] = await Promise.all([
-          supabase.auth.getUser(),
-          fetch("/api/wings", { cache: "no-store" }),
-          fetch("/api/artworks", { cache: "no-store" }),
-        ]);
-
-        setCuratorEmail(userRes.data.user?.email ?? null);
-
-        if (!wingsRes.ok || !artworksRes.ok) {
-          throw new Error("Gagal mengambil data ruang pameran dari server cloud.");
-        }
-
-        const wingsJson = (await wingsRes.json()) as { wings: ExhibitionWing[] };
-        const artworksJson = (await artworksRes.json()) as { artworks: Artwork[] };
-        setWings(wingsJson.wings ?? []);
-        setArtworks(artworksJson.artworks ?? []);
-      } else {
-        const local = await loadLocalMuseum();
-        clearObjectUrls();
-        objectUrlsRef.current = local.objectUrls;
-        setWings(local.wings);
-        setArtworks(local.artworks);
-        setCuratorEmail(null);
-      }
+      const snap = await fetchMuseumSnapshot();
+      clearObjectUrls();
+      objectUrlsRef.current = snap.objectUrls;
+      setWings(snap.wings);
+      setArtworks(snap.artworks);
+      setCuratorEmail(snap.curatorEmail);
       setStatus("ready");
     } catch (err) {
       setErrorMessage(
@@ -162,12 +182,39 @@ export function Providers({ children }: { children: ReactNode }) {
       );
       setStatus("error");
     }
-  }, [mode, clearObjectUrls]);
+  }, [fetchMuseumSnapshot, clearObjectUrls]);
 
   useEffect(() => {
-    void refresh();
-    return () => clearObjectUrls();
-  }, [refresh, clearObjectUrls]);
+    let active = true;
+    fetchMuseumSnapshot()
+      .then((snap) => {
+        if (!active) {
+          snap.objectUrls.forEach((u) => URL.revokeObjectURL(u));
+          return;
+        }
+        clearObjectUrls();
+        objectUrlsRef.current = snap.objectUrls;
+        setWings(snap.wings);
+        setArtworks(snap.artworks);
+        setCuratorEmail(snap.curatorEmail);
+        setErrorMessage(null);
+        setStatus("ready");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : "Terjadi kendala saat memuat arsip museum."
+        );
+        setStatus("error");
+      });
+
+    return () => {
+      active = false;
+      clearObjectUrls();
+    };
+  }, [fetchMuseumSnapshot, clearObjectUrls]);
 
   const createWing = useCallback(
     async (input: CreateWingInput): Promise<ExhibitionWing> => {
