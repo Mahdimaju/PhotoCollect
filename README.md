@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PhotoCollect
 
-## Getting Started
+Aplikasi web arsip fotografi pribadi berbasis **Next.js (App Router)** yang menghadirkan folder penyimpanan foto layaknya ruang pameran museum.
 
-First, run the development server:
+## Fitur Utama
+
+- **Lobi Museum (`/`)**: Dinding pembuka asimetris, Denah Sayap Pameran bernomor, dan Dinding Karya Pilihan.
+- **Tiga Gaya Ruang Pameran (`/ruang/[slug]`)**:
+  - **Dinding Editorial**: komposisi asimetris dengan plakat cerita di samping karya utama.
+  - **Lorong Galeri**: galeri horizontal sejajar mata di layar desktop, meluruh vertikal bersih di ponsel.
+  - **Lembar Arsip**: susunan preservasi rasio aspek asli tanpa pemotongan paksa.
+- **Lightbox Apresiasi & EXIF**: Tampilan penuh dengan navigasi papan ketik (`Tab`, `ArrowLeft`, `ArrowRight`, `Escape`), pembacaan EXIF kamera otomatis (`exifr`), dan tombol unduh berkas asli.
+- **Katalog Arsip (`/katalog`)**: Pencarian teks lintas ruang, filter ruang, orientasi, dan Karya Pilihan.
+- **Ruang Kurator (`/kurator`)**: Unggah banyak foto sekaligus (drag & drop), buat/ubah/urutkan/hapus ruang pameran (Publik atau Privat), sunting plakat, dan pindah ruang.
+- **Tema Ganda**: Mode **Galeri Siang** dan **Galeri Malam** terverifikasi WCAG AA.
+
+## Menjalankan Secara Lokal
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000`. Tanpa berkas `.env.local`, PhotoCollect berjalan otomatis dalam **Mode Pratinjau Lokal (IndexedDB)** lengkap dengan 3 ruang pameran placeholder jujur sehingga seluruh fitur langsung bisa diuji.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Menghubungkan Cloud Supabase (3 Langkah)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Buat proyek gratis di [Supabase](https://supabase.com), lalu jalankan seluruh isi berkas `supabase/schema.sql` di **SQL Editor** (membuat tabel `exhibition_wings`, `artworks`, kebijakan RLS, dan bucket Storage `museum-photos`).
+2. Buat akun pemilik di **Authentication > Users > Add User** (Email & Password).
+3. Salin `.env.example` menjadi `.env.local`, lalu isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`, kemudian mulai ulang `npm run dev`.
 
-## Learn More
+## Pengujian & Build
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test
+npm run lint
+npm run build
+```
